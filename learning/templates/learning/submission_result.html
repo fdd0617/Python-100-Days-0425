@@ -1,4 +1,4 @@
-<div class="result {% if pending %}pending{% elif result.status == 'passed' %}success{% else %}error{% endif %}" {% if pending %}hx-get="{% url 'submission-detail' result.submission_id %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+<div class="result {% if pending %}pending{% elif result.status == 'passed' %}success{% else %}error{% endif %}" {% if pending %}hx-get="{% url 'submission-detail' result.submission_id %}" hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML"{% endif %}>
 <div class="result-title"><strong>{% if pending %}<span class="spinner"></span>{% elif result.status == 'passed' %}✓{% else %}!{% endif %} {{ result.status_label|default:'请检查填写内容' }}</strong>{% if result.total %}<span>{{ result.passed }} / {{ result.total }} 测试通过</span>{% endif %}</div>
 {% if pending %}<p>正在等待运行结果，此处会自动更新。</p>{% else %}{% for item in result.diagnostics %}<p>{{ item.message }}</p>{% endfor %}{% if result.status == 'passed' %}<p>代码已通过全部测试，这道题的进度已保存。</p>{% endif %}{% if submission %}<a href="{% url 'submission-detail' submission.pk %}">查看这次提交 →</a>{% endif %}{% endif %}
 </div>

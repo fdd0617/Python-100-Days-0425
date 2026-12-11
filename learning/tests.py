@@ -153,6 +153,9 @@ class LearningFlowTests(PublishingTests):
 
     def test_exercise_shows_instructions_and_hints_without_opening_a_details_panel(self):
         self.exercise.prompt = '补齐高亮空位。程序将使用多组输入检查结果，注意边界情况。'
+        self.exercise.input_description = '输入两个整数。'
+        self.exercise.output_description = '输出它们的和，并保留末尾换行。'
+        self.exercise.examples = [{'input': '1 2\n', 'output': '3\n'}]
         self.exercise.save()
         self.exercise.blanks.update(hint='在表达式中把 1 和 2 相加。')
         publish_exercise(self.exercise)
@@ -164,6 +167,10 @@ class LearningFlowTests(PublishingTests):
         self.assertNotContains(response, '<details', html=False)
         self.assertContains(response, 'name="code"')
         self.assertContains(response, '全屏编辑')
+        self.assertContains(response, '输入说明')
+        self.assertContains(response, '输出说明')
+        self.assertContains(response, '1 2')
+        self.assertContains(response, '3')
 
     def test_learner_can_submit_a_fully_edited_program(self):
         self.client.force_login(self.user)
@@ -173,6 +180,13 @@ class LearningFlowTests(PublishingTests):
         submission = Submission.objects.get(user=self.user, exercise=self.exercise)
         self.assertEqual(submission.code, code)
         self.assertContains(response, '排队中')
+
+    def test_polling_result_targets_itself_so_the_form_can_be_submitted_again(self):
+        self.client.force_login(self.user)
+        self.assertContains(
+            self.client.post(reverse('run-exercise', args=[self.exercise.pk]), {'code': 'print(1)'}, HTTP_HX_REQUEST='true'),
+            'hx-target="this"', html=False,
+        )
 
     def test_preview_does_not_mark_progress(self):
         staff = get_user_model().objects.create_user(username='editor', is_staff=True)

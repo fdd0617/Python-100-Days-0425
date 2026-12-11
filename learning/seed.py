@@ -48,7 +48,25 @@ def seed_examples():
             'solution_answers': {key: answer for key, _, _, answer in blanks},
         })
         if not created:
+            changed = []
+            if not exercise.input_description:
+                exercise.input_description = '程序从标准输入读取数据；请按示例中的格式提供输入。'
+                changed.append('input_description')
+            if not exercise.output_description:
+                exercise.output_description = '每组测试都要求输出与示例完全一致，包括内容、顺序、空格和换行。不要输出额外说明。'
+                changed.append('output_description')
+            if not exercise.examples:
+                exercise.examples = [{'input': stdin, 'output': stdout} for stdin, stdout in cases[:1]]
+                changed.append('examples')
+            if changed:
+                exercise.save(update_fields=changed + ['updated_at'])
+                if exercise.current_version_id:
+                    publish_exercise(exercise)
             continue
+        exercise.input_description = '程序从标准输入读取数据；请按示例中的格式提供输入。'
+        exercise.output_description = '每组测试都要求输出与示例完全一致，包括内容、顺序、空格和换行。不要输出额外说明。'
+        exercise.examples = [{'input': stdin, 'output': stdout} for stdin, stdout in cases[:1]]
+        exercise.save(update_fields=['input_description', 'output_description', 'examples', 'updated_at'])
         for order, (key, kind, hint, answer) in enumerate(blanks):
             Blank.objects.create(exercise=exercise, key=key, kind=kind, hint=hint, sort_order=order)
         for order, (stdin, stdout) in enumerate(cases):

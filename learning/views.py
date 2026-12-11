@@ -80,12 +80,17 @@ def exercise_card(exercise, *, preview=False):
     prompt = snapshot.get('prompt') or exercise.prompt or ''
     if not prompt or prompt.startswith('补齐高亮空位。'):
         prompt = f'请编写完整 Python 程序完成“{exercise.title}”任务。结合下方提示和课程内容实现，再运行检测验证。'
+    syntax_only = bool(snapshot.get('tests')) and not snapshot.get('blanks') and all(test.get('mode') == 'syntax' for test in snapshot['tests'])
+    input_description = snapshot.get('input_description') or ('本模块不执行程序输入，仅检查 Python 语法。' if syntax_only else '程序从标准输入读取数据，具体输入内容请参考下方示例。')
+    output_description = snapshot.get('output_description') or ('本模块只检查语法，不比较程序输出。' if syntax_only else '输出必须与要求完全一致，包括大小写、标点、空格和换行；不要输出额外提示文字。')
+    examples = snapshot.get('examples') or []
     return {
         'exercise': exercise, 'parts': parts, 'code': initial_code,
         'prompt': prompt,
         'hints': [blank for blank in snapshot.get('blanks', []) if blank.get('hint')],
         'has_expression_hint': any(blank.get('kind') == 'expression' for blank in snapshot.get('blanks', [])),
-        'syntax_only': bool(snapshot.get('tests')) and not snapshot.get('blanks') and all(test.get('mode') == 'syntax' for test in snapshot['tests']),
+        'input_description': input_description, 'output_description': output_description, 'examples': examples,
+        'syntax_only': syntax_only,
         'preview': preview,
     }
 

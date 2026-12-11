@@ -47,6 +47,9 @@ def create_version(exercise):
     runtime = exercise.runtime_profile
     snapshot = {
         'prompt': exercise.prompt,
+        'input_description': exercise.input_description,
+        'output_description': exercise.output_description,
+        'examples': exercise.examples,
         'starter_code': exercise.starter_code, 'blanks': blanks,
         'tests': [test.definition() for test in tests],
         'runtime': {key: getattr(runtime, key) for key in ('docker_image', 'python_version', 'timeout_seconds', 'memory_limit', 'output_limit')},

@@ -6,6 +6,11 @@
   <h3>{{ card.exercise.title }}</h3>
   <div class="exercise-brief">
     <p class="exercise-prompt"><strong>任务要求</strong>{{ card.prompt }}</p>
+    <div class="exercise-spec" aria-label="输入输出说明">
+      <div><strong>输入说明</strong><p>{{ card.input_description }}</p></div>
+      <div><strong>输出说明</strong><p>{{ card.output_description }}</p></div>
+      {% if card.examples %}<div class="exercise-examples"><strong>示例</strong><div class="example-table"><div class="example-head"><span>输入</span><span>输出</span></div>{% for example in card.examples %}<div class="example-row"><pre>{% if example.input %}{{ example.input }}{% else %}（无输入）{% endif %}</pre><pre>{{ example.output }}</pre></div>{% endfor %}</div></div>{% endif %}
+    </div>
     {% if card.hints %}
       <aside class="exercise-hints" aria-label="编程提示">
         <strong>编程提示</strong>
