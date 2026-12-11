@@ -13,7 +13,7 @@
         {% if card.has_expression_hint %}<p class="expression-tip">字符串文本请加引号；变量名和表达式按 Python 代码填写。</p>{% endif %}
       </aside>
     {% else %}
-      <p class="exercise-no-hint">先根据任务要求尝试实现，再运行检测查看反馈。</p>
+      <p class="exercise-no-hint">{% if card.syntax_only %}本模块先检查 Python 语法是否正确；完成后可继续在对应课程环境中验证运行结果。{% else %}先根据任务要求尝试实现，再运行检测查看反馈。{% endif %}</p>
     {% endif %}
   </div>
   {% if user.is_authenticated %}
@@ -21,7 +21,7 @@
       {% csrf_token %}
       <div class="editor-shell" data-editor-shell>
         <div class="editor-caption">
-          <span>main.py <span class="editor-caption-note">· 编辑完整程序</span></span>
+          <span>main.py <span class="editor-caption-note">· {% if card.syntax_only %}完整代码 · 语法检查{% else %}编辑完整程序{% endif %}</span></span>
           <button class="fullscreen-toggle" type="button" data-fullscreen-toggle aria-pressed="false"><span data-fullscreen-label>⛶ 全屏编辑</span></button>
         </div>
         <label class="visually-hidden" for="code-editor-{{ card.exercise.pk }}">完整 Python 程序</label>
@@ -31,7 +31,7 @@
             <button class="button" type="submit"><span>▷</span> 运行检测</button>
             <button class="text-button" type="reset">重置代码</button>
           </div>
-          <span class="editor-help" id="editor-help-{{ card.exercise.pk }}">Tab 缩进 · Ctrl/⌘ + Enter 运行</span>
+          <span class="editor-help" id="editor-help-{{ card.exercise.pk }}">Tab 缩进 · Ctrl/⌘ + Enter 运行{% if card.syntax_only %} · 仅检查语法{% endif %}</span>
         </div>
         <div id="result-{{ card.exercise.pk }}" class="result-target" aria-live="polite"></div>
       </div>

@@ -28,8 +28,10 @@ def create_version(exercise):
     blanks = [blank.definition() for blank in exercise.blanks.all()]
     keys = [blank['key'] for blank in blanks]
     placeholders = set(PLACEHOLDER.findall(exercise.starter_code))
-    if not blanks or placeholders != set(keys):
+    if blanks and placeholders != set(keys):
         raise ValidationError('代码模板中的 {{空位名}} 必须与下方空位配置一致，至少一个空位。')
+    if not blanks and placeholders:
+        raise ValidationError('代码模板包含未配置的空位，请先补充空位配置。')
     if any(not blank['hint'].strip() for blank in blanks):
         raise ValidationError('请为每个代码空位填写清晰提示后再发布。')
     tests = list(exercise.test_cases.all())
@@ -40,6 +42,8 @@ def create_version(exercise):
     exercise.runtime_profile.full_clean()
     for test in tests:
         test.full_clean()
+    if not blanks and any(test.mode != 'syntax' for test in tests):
+        raise ValidationError('完整代码练习只能使用语法检查，输入输出题请配置代码空位。')
     runtime = exercise.runtime_profile
     snapshot = {
         'prompt': exercise.prompt,

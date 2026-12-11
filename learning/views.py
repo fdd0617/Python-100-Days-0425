@@ -85,6 +85,7 @@ def exercise_card(exercise, *, preview=False):
         'prompt': prompt,
         'hints': [blank for blank in snapshot.get('blanks', []) if blank.get('hint')],
         'has_expression_hint': any(blank.get('kind') == 'expression' for blank in snapshot.get('blanks', [])),
+        'syntax_only': bool(snapshot.get('tests')) and not snapshot.get('blanks') and all(test.get('mode') == 'syntax' for test in snapshot['tests']),
         'preview': preview,
     }
 

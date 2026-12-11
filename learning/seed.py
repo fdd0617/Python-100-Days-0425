@@ -56,3 +56,45 @@ def seed_examples():
         publish_exercise(exercise)
         count += 1
     return count
+
+
+@transaction.atomic
+def seed_extended_exercises():
+    """Publish one safe, full-code syntax exercise for later Python examples.
+
+    Imported examples that need databases, network access, browser automation or
+    third-party packages remain drafts for manual runtime/test configuration.
+    """
+    runtime, _ = RuntimeProfile.objects.get_or_create(name='Python 标准库')
+    count = 0
+    candidates = Exercise.objects.filter(
+        lesson__day_number__gt=20,
+        lesson__group__startswith='Day',
+        status='draft',
+        current_version__isnull=True,
+    ).select_related('lesson').prefetch_related('blanks', 'test_cases').order_by('lesson__sort_order', 'sort_order', 'id')
+    selected_lessons = set(Exercise.objects.filter(
+        lesson__day_number__gt=20,
+        lesson__group__startswith='Day',
+        status='published',
+        current_version__isnull=False,
+    ).values_list('lesson_id', flat=True))
+    for exercise in candidates:
+        if exercise.lesson_id in selected_lessons or exercise.blanks.exists() or exercise.test_cases.exists():
+            continue
+        code = exercise.starter_code or ''
+        if not code.strip() or len(code.encode('utf-8')) > 65536 or '{{' in code or '}}' in code:
+            continue
+        selected_lessons.add(exercise.lesson_id)
+        exercise.title = f'{exercise.lesson.title} · 代码练习'[:200]
+        exercise.prompt = (
+            f'请根据“{exercise.lesson.title}”的知识点编辑下面的完整 Python 程序。'
+            '本练习先检查代码语法；涉及数据库、网络或第三方库的示例，请在对应课程环境中继续实践。'
+        )
+        exercise.runtime_profile = runtime
+        exercise.solution_answers = {}
+        exercise.save(update_fields=['title', 'prompt', 'runtime_profile', 'solution_answers', 'updated_at'])
+        TestCase.objects.create(exercise=exercise, mode='syntax', sort_order=0)
+        publish_exercise(exercise)
+        count += 1
+    return count

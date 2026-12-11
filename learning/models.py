@@ -118,7 +118,7 @@ class Blank(models.Model):
 
 
 class TestCase(models.Model):
-    MODE_CHOICES = [('script', '标准输入/输出'), ('function', '函数返回值'), ('trusted', '可信测试脚本')]
+    MODE_CHOICES = [('script', '标准输入/输出'), ('function', '函数返回值'), ('trusted', '可信测试脚本'), ('syntax', '语法检查')]
     exercise = models.ForeignKey(Exercise, on_delete=models.CASCADE, related_name='test_cases')
     mode = models.CharField('模式', max_length=20, choices=MODE_CHOICES, default='script')
     stdin = models.TextField('标准输入', blank=True)

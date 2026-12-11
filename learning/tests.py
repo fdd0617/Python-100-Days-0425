@@ -31,6 +31,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from .models import Blank, TestCase as HiddenTest, RuntimeProfile
 from .services import publish_exercise, build_code
+from .seed import seed_extended_exercises
 
 
 class PublishingTests(TestCase):
@@ -58,6 +59,34 @@ class PublishingTests(TestCase):
         self.exercise.blanks.update(hint='')
         with self.assertRaisesMessage(ValidationError, '请为每个代码空位填写清晰提示'):
             publish_exercise(self.exercise)
+
+    def test_full_code_syntax_exercise_can_be_published_without_blanks(self):
+        self.exercise.blanks.all().delete()
+        self.exercise.starter_code = 'print(1)'
+        self.exercise.test_cases.update(mode='syntax', expected_stdout='')
+        self.exercise.solution_answers = {}
+        self.exercise.save(update_fields=['starter_code', 'solution_answers'])
+        version = publish_exercise(self.exercise)
+        self.assertEqual(version.snapshot['blanks'], [])
+        self.assertEqual(version.snapshot['tests'][0]['mode'], 'syntax')
+
+
+class ExtendedExerciseSeedTests(TestCase):
+    def test_seeds_one_syntax_module_per_later_lesson(self):
+        lesson = Lesson.objects.create(
+            title='文件读写', slug='files', source_path='Day21-30/21.文件读写.md',
+            body_markdown='## 文件读写', day_number=21, group='Day21-30',
+        )
+        Exercise.objects.create(
+            lesson=lesson, title='原始示例', source_reference='Day21-30/21.文件读写.md#block-1',
+            starter_code='print(1)', source_code='print(1)',
+            runtime_profile=RuntimeProfile.objects.create(name='Python'),
+        )
+        self.assertEqual(seed_extended_exercises(), 1)
+        self.assertEqual(seed_extended_exercises(), 0)
+        exercise = Exercise.objects.get(lesson=lesson)
+        self.assertEqual(exercise.status, 'published')
+        self.assertEqual(exercise.current_version.snapshot['tests'][0]['mode'], 'syntax')
 
 import sys
 from .runner import bounded_process
@@ -194,6 +223,18 @@ class ContentSafetyTests(TestCase):
 
 
 class RunnerPrivacyTests(TestCase):
+    def test_syntax_check_does_not_start_a_container(self):
+        with patch('learning.runner.execute_container') as execute:
+            result = run_code('print(1)', {'runtime': {}, 'tests': [{'mode': 'syntax'}]})
+        self.assertEqual(result.status, 'passed')
+        self.assertEqual(result.passed_count, 1)
+        execute.assert_not_called()
+
+    def test_syntax_check_reports_invalid_code(self):
+        result = run_code('if:', {'runtime': {}, 'tests': [{'mode': 'syntax'}]})
+        self.assertEqual(result.status, 'syntax_error')
+        self.assertEqual(result.passed_count, 0)
+
     @patch('learning.runner.execute_container')
     def test_hidden_output_and_expected_values_are_not_returned(self, execute):
         execute.return_value = (RunResult('passed', stdout='private-input\n'), None)

@@ -1,5 +1,6 @@
 """Docker-only execution. Web processes never call this module's executor."""
 import json
+import ast
 import logging
 import os
 import selectors
@@ -159,6 +160,15 @@ def run_code(code, snapshot):
         return RunResult('unsupported', diagnostics=[{'type': 'unsupported', 'message': '尚未配置运行测试。'}])
     passed, diagnostics, failure_status = 0, [], 'failed'
     for index, case in enumerate(cases, 1):
+        if case['mode'] == 'syntax':
+            try:
+                ast.parse(code)
+            except SyntaxError as exc:
+                failure_status = 'syntax_error'
+                diagnostics.append({'type': 'syntax_error', 'case': index, 'message': f'测试 {index}：第 {exc.lineno} 行：{exc.msg}'})
+            else:
+                passed += 1
+            continue
         result, value = execute_container(code, case, snapshot['runtime'])
         correct = result.status == 'passed'
         if case['mode'] == 'script':
