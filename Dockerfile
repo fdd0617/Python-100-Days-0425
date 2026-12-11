@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 ARG INSTALL_DOCKER=0
-RUN if [ "$INSTALL_DOCKER" = "1" ]; then apt-get update && apt-get install -y --no-install-recommends docker.io && rm -rf /var/lib/apt/lists/*; fi \
+RUN if [ "$INSTALL_DOCKER" = "1" ]; then apt-get update && apt-get install -y --no-install-recommends docker.io docker-cli && rm -rf /var/lib/apt/lists/*; fi \
     && useradd --create-home --uid 10001 app
 
 WORKDIR /app
