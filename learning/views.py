@@ -69,13 +69,24 @@ def code_parts(snapshot, answers=None):
 
 def exercise_card(exercise, *, preview=False):
     snapshot = exercise.current_version.snapshot if exercise.current_version and not preview else {
+        'prompt': exercise.prompt,
         'starter_code': exercise.starter_code, 'blanks': [b.definition() for b in exercise.blanks.all()],
     }
     try:
         parts = code_parts(snapshot)
     except KeyError:
         parts = [{'text': '模板与空位不匹配，请先在后台修正。'}]
-    return {'exercise': exercise, 'parts': parts, 'preview': preview}
+    initial_code = PLACEHOLDER.sub('...', snapshot['starter_code'])
+    prompt = snapshot.get('prompt') or exercise.prompt or ''
+    if not prompt or prompt.startswith('补齐高亮空位。'):
+        prompt = f'请编写完整 Python 程序完成“{exercise.title}”任务。结合下方提示和课程内容实现，再运行检测验证。'
+    return {
+        'exercise': exercise, 'parts': parts, 'code': initial_code,
+        'prompt': prompt,
+        'hints': [blank for blank in snapshot.get('blanks', []) if blank.get('hint')],
+        'has_expression_hint': any(blank.get('kind') == 'expression' for blank in snapshot.get('blanks', [])),
+        'preview': preview,
+    }
 
 
 def lesson_detail(request, slug):
@@ -132,16 +143,20 @@ def signup(request):
     return render(request, 'registration/signup.html', {'form': form})
 
 
-def _answers(request):
+def _submission_input(request):
     if request.content_type == 'application/json':
         try:
             data = json.loads(request.body)
             if not isinstance(data, dict):
                 raise ValueError
-            return data.get('answers')
+            if 'code' in data:
+                return {}, data['code']
+            return data.get('answers'), None
         except (ValueError, UnicodeDecodeError):
             raise ValueError('请提交有效的 JSON。')
-    return {key: request.POST.getlist(key)[-1] for key in request.POST if key != 'csrfmiddlewaretoken'}
+    if 'code' in request.POST:
+        return {}, request.POST.get('code')
+    return {key: request.POST.getlist(key)[-1] for key in request.POST if key != 'csrfmiddlewaretoken'}, None
 
 
 def _error(request, message, status=400):
@@ -158,7 +173,8 @@ def run_exercise(request, exercise_id):
     if Submission.objects.filter(user=request.user, status__in=['queued', 'running']).count() >= 3:
         return _error(request, '最多同时运行 3 个任务，请等待已有任务完成。', 429)
     try:
-        submission = queue_submission(request.user, exercise, _answers(request))
+        answers, code = _submission_input(request)
+        submission = queue_submission(request.user, exercise, answers, code=code)
     except (ValueError, ValidationError) as exc:
         return _error(request, str(exc))
     return submission_detail(request, submission.pk, created=True)
@@ -202,7 +218,8 @@ def preview_exercise(request, exercise_id):
     exercise = get_object_or_404(Exercise.objects.prefetch_related('blanks'), pk=exercise_id)
     if request.method == 'POST':
         try:
-            submission = queue_submission(request.user, exercise, _answers(request), preview=True)
+            answers, code = _submission_input(request)
+            submission = queue_submission(request.user, exercise, answers, code=code, preview=True)
             return submission_detail(request, submission.pk, created=True)
         except (ValidationError, ValueError) as exc:
             return _error(request, str(exc))

@@ -30,6 +30,8 @@ def create_version(exercise):
     placeholders = set(PLACEHOLDER.findall(exercise.starter_code))
     if not blanks or placeholders != set(keys):
         raise ValidationError('代码模板中的 {{空位名}} 必须与下方空位配置一致，至少一个空位。')
+    if any(not blank['hint'].strip() for blank in blanks):
+        raise ValidationError('请为每个代码空位填写清晰提示后再发布。')
     tests = list(exercise.test_cases.all())
     if not tests or len(tests) > 20:
         raise ValidationError('请配置 1–20 个隐藏测试。')
@@ -40,6 +42,7 @@ def create_version(exercise):
         test.full_clean()
     runtime = exercise.runtime_profile
     snapshot = {
+        'prompt': exercise.prompt,
         'starter_code': exercise.starter_code, 'blanks': blanks,
         'tests': [test.definition() for test in tests],
         'runtime': {key: getattr(runtime, key) for key in ('docker_image', 'python_version', 'timeout_seconds', 'memory_limit', 'output_limit')},
@@ -62,7 +65,7 @@ def publish_exercise(exercise):
     return version
 
 
-def queue_submission(user, exercise, answers, *, preview=False):
+def queue_submission(user, exercise, answers=None, *, code=None, preview=False):
     with transaction.atomic():
         if preview:
             exercise = Exercise.objects.select_for_update().get(pk=exercise.pk)
@@ -71,7 +74,11 @@ def queue_submission(user, exercise, answers, *, preview=False):
             version = exercise.current_version
             if exercise.status != 'published' or not version:
                 raise ValueError('题目尚未发布。')
-        code = build_code(version.snapshot, answers)
+        if code is None:
+            code = build_code(version.snapshot, answers)
+        elif not isinstance(code, str) or not code.strip() or len(code.encode('utf-8')) > 65536:
+            raise ValueError('请填写代码，且代码不得超过 64 KB。')
+        answers = answers or {}
         submission = Submission(user=user, exercise=exercise, exercise_version=version, answers=answers, code=code, is_preview=preview)
         try:
             ast.parse(code)

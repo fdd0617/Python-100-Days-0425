@@ -28,6 +28,7 @@ class ContentImportTests(TestCase):
             self.assertEqual(Exercise.objects.count(), 1)
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from .models import Blank, TestCase as HiddenTest, RuntimeProfile
 from .services import publish_exercise, build_code
 
@@ -36,7 +37,7 @@ class PublishingTests(TestCase):
     def setUp(self):
         self.lesson = Lesson.objects.create(title='循环', slug='loop', source_path='Day01-20/06.循环结构.md', body_markdown='## 循环')
         self.exercise = Exercise.objects.create(lesson=self.lesson, title='求和', starter_code='print({{value}})', runtime_profile=RuntimeProfile.objects.create(name='Python'))
-        Blank.objects.create(exercise=self.exercise, key='value', kind='expression')
+        Blank.objects.create(exercise=self.exercise, key='value', kind='expression', hint='填写参与计算的 Python 表达式。')
         HiddenTest.objects.create(exercise=self.exercise, expected_stdout='3\n')
         self.exercise.solution_answers = {'value': '1+2'}
         self.exercise.save()
@@ -52,6 +53,11 @@ class PublishingTests(TestCase):
         version = publish_exercise(self.exercise)
         with self.assertRaises(ValueError):
             build_code(version.snapshot, {'value': '1); print(999); print(1'})
+
+    def test_exercise_cannot_be_published_without_hints(self):
+        self.exercise.blanks.update(hint='')
+        with self.assertRaisesMessage(ValidationError, '请为每个代码空位填写清晰提示'):
+            publish_exercise(self.exercise)
 
 import sys
 from .runner import bounded_process
@@ -115,6 +121,29 @@ class LearningFlowTests(PublishingTests):
         response = self.client.post(reverse('run-exercise', args=[self.exercise.pk]), {'value': '1;print(2)'}, HTTP_HX_REQUEST='true')
         self.assertContains(response, '必须是单个合法表达式')
         self.assertEqual(Submission.objects.count(), 0)
+
+    def test_exercise_shows_instructions_and_hints_without_opening_a_details_panel(self):
+        self.exercise.prompt = '补齐高亮空位。程序将使用多组输入检查结果，注意边界情况。'
+        self.exercise.save()
+        self.exercise.blanks.update(hint='在表达式中把 1 和 2 相加。')
+        publish_exercise(self.exercise)
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('lesson-detail', args=[self.lesson.slug]))
+        self.assertContains(response, '请编写完整 Python 程序完成“求和”任务。')
+        self.assertContains(response, '在表达式中把 1 和 2 相加。')
+        self.assertContains(response, '字符串文本请加引号')
+        self.assertNotContains(response, '<details', html=False)
+        self.assertContains(response, 'name="code"')
+        self.assertContains(response, '全屏编辑')
+
+    def test_learner_can_submit_a_fully_edited_program(self):
+        self.client.force_login(self.user)
+        code = 'print(20 + 22)\n'
+        response = self.client.post(reverse('run-exercise', args=[self.exercise.pk]), {'code': code}, HTTP_HX_REQUEST='true')
+        self.assertEqual(response.status_code, 200)
+        submission = Submission.objects.get(user=self.user, exercise=self.exercise)
+        self.assertEqual(submission.code, code)
+        self.assertContains(response, '排队中')
 
     def test_preview_does_not_mark_progress(self):
         staff = get_user_model().objects.create_user(username='editor', is_staff=True)

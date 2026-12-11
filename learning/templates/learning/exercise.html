@@ -1,7 +1,46 @@
-<section class="exercise" id="exercise-{{ card.exercise.pk }}"><div class="exercise-heading"><span class="exercise-badge">{% if card.preview %}草稿预览{% else %}动手练习{% endif %}</span><span class="muted">{% if card.exercise.pk in completed_ids %}✓ 已掌握{% else %}代码填空{% endif %}</span></div><h3>{{ card.exercise.title }}</h3><p>{{ card.exercise.prompt }}</p>
-{% if user.is_authenticated %}<form class="exercise-form" hx-post="{% if card.preview %}{% url 'preview-exercise' card.exercise.pk %}{% else %}{% url 'run-exercise' card.exercise.pk %}{% endif %}" hx-target="#result-{{ card.exercise.pk }}" hx-swap="innerHTML" hx-disabled-elt="find button[type='submit']">{% csrf_token %}
-<div class="editor-caption"><span>main.py</span><span>Python · 补齐高亮空位</span></div><pre class="code-editor"><code>{% for part in card.parts %}{% if part.blank %}<input class="code-input" type="text" name="{{ part.blank.key }}" value="{{ part.blank.value }}" aria-label="{{ part.blank.key }}" placeholder="{{ part.blank.key }}" maxlength="{{ part.blank.max_length }}" spellcheck="false" autocomplete="off" required style="width:{% if part.blank.default_value %}{{ part.blank.default_value|length|add:'2' }}{% else %}14{% endif %}ch">{% else %}{{ part.text }}{% endif %}{% endfor %}</code></pre>
-<div class="exercise-actions"><div><button class="button" type="submit"><span>▷</span> 运行检测</button><button class="text-button" type="reset">重置</button></div><details><summary>需要提示？</summary>{% for part in card.parts %}{% if part.blank %}<p><strong>{{ part.blank.key }}：</strong>{{ part.blank.hint|default:'回顾上面的知识点。' }}</p>{% endif %}{% endfor %}</details></div>
-<div id="result-{{ card.exercise.pk }}" class="result-target" aria-live="polite"></div></form>
-{% else %}<pre class="code-editor">{{ card.exercise.current_version.snapshot.starter_code }}</pre><p><a class="button" href="{% url 'login' %}?next={{ request.path|urlencode }}">登录并开始练习 →</a></p>{% endif %}
+<section class="exercise" id="exercise-{{ card.exercise.pk }}">
+  <div class="exercise-heading">
+    <span class="exercise-badge">{% if card.preview %}草稿预览{% else %}动手练习{% endif %}</span>
+    <span class="muted">{% if card.exercise.pk in completed_ids %}✓ 已掌握{% else %}Python 编程练习{% endif %}</span>
+  </div>
+  <h3>{{ card.exercise.title }}</h3>
+  <div class="exercise-brief">
+    <p class="exercise-prompt"><strong>任务要求</strong>{{ card.prompt }}</p>
+    {% if card.hints %}
+      <aside class="exercise-hints" aria-label="编程提示">
+        <strong>编程提示</strong>
+        <ul>{% for hint in card.hints %}<li>{{ hint.hint }}</li>{% endfor %}</ul>
+        {% if card.has_expression_hint %}<p class="expression-tip">字符串文本请加引号；变量名和表达式按 Python 代码填写。</p>{% endif %}
+      </aside>
+    {% else %}
+      <p class="exercise-no-hint">先根据任务要求尝试实现，再运行检测查看反馈。</p>
+    {% endif %}
+  </div>
+  {% if user.is_authenticated %}
+    <form class="exercise-form" hx-post="{% if card.preview %}{% url 'preview-exercise' card.exercise.pk %}{% else %}{% url 'run-exercise' card.exercise.pk %}{% endif %}" hx-target="#result-{{ card.exercise.pk }}" hx-swap="innerHTML" hx-disabled-elt="find button[type='submit']">
+      {% csrf_token %}
+      <div class="editor-shell" data-editor-shell>
+        <div class="editor-caption">
+          <span>main.py <span class="editor-caption-note">· 编辑完整程序</span></span>
+          <button class="fullscreen-toggle" type="button" data-fullscreen-toggle aria-pressed="false"><span data-fullscreen-label>⛶ 全屏编辑</span></button>
+        </div>
+        <label class="visually-hidden" for="code-editor-{{ card.exercise.pk }}">完整 Python 程序</label>
+        <textarea class="source-editor" id="code-editor-{{ card.exercise.pk }}" name="code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="editor-help-{{ card.exercise.pk }}" required>{{ card.code }}</textarea>
+        <div class="editor-controls">
+          <div class="editor-buttons">
+            <button class="button" type="submit"><span>▷</span> 运行检测</button>
+            <button class="text-button" type="reset">重置代码</button>
+          </div>
+          <span class="editor-help" id="editor-help-{{ card.exercise.pk }}">Tab 缩进 · Ctrl/⌘ + Enter 运行</span>
+        </div>
+        <div id="result-{{ card.exercise.pk }}" class="result-target" aria-live="polite"></div>
+      </div>
+    </form>
+  {% else %}
+    <div class="editor-shell">
+      <div class="editor-caption"><span>main.py</span><span>Python · 完整代码预览</span></div>
+      <pre class="code-editor"><code>{{ card.code }}</code></pre>
+    </div>
+    <p><a class="button" href="{% url 'login' %}?next={{ request.path|urlencode }}">登录并开始练习 →</a></p>
+  {% endif %}
 </section>
