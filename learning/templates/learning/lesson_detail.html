@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}{{ lesson.title }} · Python 练习室{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'lesson-list' %}">课程</a><span>/</span>{{ lesson.group }}</div>
+<div class="lesson-layout"><aside class="lesson-sidebar"><p class="eyebrow">{{ lesson.group }}</p><h2>本阶段课程</h2><nav aria-label="本阶段课程">{% for item in navigation %}<a class="lesson-nav {% if item.id == lesson.id %}active{% endif %}" href="{% url 'lesson-detail' item.slug %}"><span>{% if item.day_number %}{{ item.day_number|stringformat:'02d' }}{% else %}＋{% endif %}</span>{{ item.title }}</a>{% endfor %}</nav><div class="sidebar-summary"><strong>本课练习</strong><div class="progress-track"><span style="width:{{ percent }}%"></span></div><p>{{ completed }} / {{ exercise_total }} 已通过</p>{% if user.is_authenticated %}<a href="{% url 'progress' %}">查看学习记录 →</a>{% endif %}</div></aside>
+<div class="lesson-main"><div class="lesson-heading"><p class="eyebrow">{% if lesson.day_number %}DAY {{ lesson.day_number|stringformat:'02d' }}{% else %}拓展阅读{% endif %} / PYTHON</p><h1>{{ lesson.title }}</h1><p class="muted">阅读示例，补齐代码，用测试验证你的理解。</p></div>
+<article class="lesson-body">{% for section in sections %}<div class="prose">{{ section.html|safe }}</div>{% for card in section.cards %}{% include 'learning/exercise.html' with card=card %}{% endfor %}{% endfor %}</article>
+{% if not exercise_total %}<div class="notice"><strong>本课以阅读为主</strong><p>内容已完整导入。在线练习将在配置好运行环境和测试后开放。</p></div>{% endif %}
+{% if history %}<section class="recent-history"><h2>本课最近提交</h2>{% for item in history %}<a class="history-row" href="{% url 'submission-detail' item.pk %}"><span>{{ item.exercise.title }}</span><span>{{ item.get_status_display }} · {{ item.created_at|date:'m-d H:i' }}</span></a>{% endfor %}</section>{% endif %}
+</div></div>
+{% endblock %}

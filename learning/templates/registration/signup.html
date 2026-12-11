@@ -1,0 +1,2 @@
+{% extends 'base.html' %}
+{% block content %}<div class="auth-card"><p class="eyebrow">START YOUR JOURNEY</p><h1>创建学习账号</h1><p class="muted">把每一次尝试，留在学习记录中。</p><form method="post">{% csrf_token %}{{ form.as_p }}<button class="button" type="submit">创建账号并开始学习 →</button></form><p>已有账号？<a href="{% url 'login' %}">去登录</a></p></div>{% endblock %}

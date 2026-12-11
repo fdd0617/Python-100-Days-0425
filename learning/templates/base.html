@@ -1,0 +1,22 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}Python 100 天 · 练习室{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'learning/style.css' %}">
+  <script src="{% static 'learning/htmx.min.js' %}" defer></script>
+  <script src="{% static 'learning/app.js' %}" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="{% url 'lesson-list' %}"><span class="brand-mark">Py<span>_</span></span><span>练习室<small>PYTHON / 100 DAYS</small></span></a>
+  <nav aria-label="主导航"><a class="nav-link" href="{% url 'lesson-list' %}">全部课程</a>{% if user.is_authenticated %}<a class="nav-link" href="{% url 'progress' %}">学习记录</a>{% endif %}{% if user.is_staff %}<a class="nav-link" href="{% url 'admin:index' %}">内容管理</a>{% endif %}</nav>
+  <div class="account">{% if user.is_authenticated %}<span class="username">{{ user.username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-button" type="submit">退出</button></form>{% else %}<a href="{% url 'login' %}" class="button button-small">登录学习</a>{% endif %}</div>
+</div></header>
+<main class="page">{% for message in messages %}<div class="notice" role="status">{{ message }}</div>{% endfor %}{% block content %}{% endblock %}</main>
+<footer class="footer"><span>一步一步，把知识写进代码。</span><span>课程来源：骆昊《Python - 100 天从新手到大师》</span></footer>
+</body>
+</html>

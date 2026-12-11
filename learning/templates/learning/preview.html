@@ -1,0 +1,2 @@
+{% extends 'base.html' %}
+{% block content %}<div class="narrow"><a href="{% url 'admin:learning_exercise_change' card.exercise.pk %}">← 返回编辑</a><h1>题目预览与试运行</h1><p class="muted">先保存后台修改，再在此验证填写和隐藏测试。试运行不会计入学习进度。</p>{% include 'learning/exercise.html' %}</div>{% endblock %}

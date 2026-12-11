@@ -1,0 +1,2 @@
+{% extends 'base.html' %}
+{% block content %}<div class="auth-card"><p class="eyebrow">WELCOME BACK</p><h1>继续你的 Python 之旅</h1><p class="muted">登录后即可运行练习并保存进度。</p><form method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button class="button" type="submit">登录 →</button></form>{% if allow_registration %}<p>第一次来？<a href="{% url 'signup' %}">创建学习账号</a></p>{% endif %}</div>{% endblock %}

@@ -1,0 +1,3 @@
+{% extends 'base.html' %}
+{% block title %}提交 #{{ submission.pk }} · Python 练习室{% endblock %}
+{% block content %}<div class="narrow"><p><a href="{% url 'lesson-detail' submission.exercise.lesson.slug %}#exercise-{{ submission.exercise_id }}">← 返回课程</a></p><p class="eyebrow">SUBMISSION #{{ submission.pk }}</p><h1>{{ submission.exercise.title }}</h1><p class="muted">{{ submission.created_at|date:'Y-m-d H:i:s' }} · 题目版本 {{ submission.exercise_version.version }}{% if submission.is_preview %} · 管理员试运行{% endif %}</p><pre class="code-editor">{{ submission.code }}</pre>{% include 'learning/submission_result.html' %}</div>{% endblock %}
