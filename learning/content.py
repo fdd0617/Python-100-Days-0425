@@ -12,7 +12,7 @@ from django.db import transaction
 
 from .models import Exercise, Lesson, RuntimeProfile, stable_slug
 
-GROUPS = ['Day01-20', 'Day21-30', 'Day31-35', 'Day36-45', 'Day46-60', 'Day61-65', 'Day66-80', 'Day81-90', 'Day91-100', '番外篇', '公开课']
+GROUPS = ['Day01-20', 'Day21-30', 'Day31-35', 'Day36-45', 'Day46-60', 'Day61-65', 'Day66-80', 'Day81-90', 'Day91-100', '后端开发专题', '番外篇', '公开课']
 FENCE = chr(96) * 3
 FENCE_PATTERN = re.compile(r'^' + FENCE + r'([^\n]*)\n(.*?)^' + FENCE + r'[ \t]*$', re.M | re.S)
 TITLE_PATTERN = re.compile(r'^#{1,2}\s+(.+?)\s*$', re.M)

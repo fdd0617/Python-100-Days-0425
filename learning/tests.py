@@ -27,6 +27,18 @@ class ContentImportTests(TestCase):
             self.assertEqual(exercise.title, '已经校对的题目')
             self.assertEqual(Exercise.objects.count(), 1)
 
+    def test_imports_backend_specialty_lessons_as_a_course_group(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root / '后端开发专题'
+            folder.mkdir()
+            (folder / '01.HTTP.md').write_text('# HTTP 入门\n\n请求从客户端发往服务端。\n', encoding='utf-8')
+            imported = import_lessons(root)
+            lesson = Lesson.objects.get()
+            self.assertEqual(len(imported), 1)
+            self.assertEqual(lesson.group, '后端开发专题')
+            self.assertIsNone(lesson.day_number)
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from .models import Blank, TestCase as HiddenTest, RuntimeProfile
