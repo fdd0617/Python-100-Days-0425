@@ -90,6 +90,9 @@
     docker compose build
     docker compose up -d
     docker compose exec web python manage.py migrate --noinput
+    docker compose exec web python manage.py import_curriculum --source /app
+
+课程正文存储在数据库中，因此新增或修改 Markdown 后，还需要执行上面的课程同步命令，页面才会显示新内容。导入可重复执行。
 
 如果更新失败，先查看 `docker compose logs --tail=200 web runner`，再回退 Git 提交并重新 build。不要执行 `docker system prune -a`，避免误删判题镜像。
 
@@ -118,6 +121,8 @@
 import_curriculum 仅导入已知课程目录中的 Markdown；命令可重复运行。正文按 Markdown 渲染并清理危险 HTML，文章内相对 Markdown 链接和图片重写为站内路径。`seed_exercises` 会保留 Day21 之后依赖数据库、网络、浏览器或大型数据科学包的示例为草稿，同时为每篇包含标准 Python 代码块的后续课程发布一个“完整代码 · 语法检查”模块。该模块支持全屏编辑、提交和语法反馈，但不伪造输入输出结果；管理员可以在后台把它改造成带空位和隐藏测试的正式题目。源代码更新时仅标记草稿待复核。
 
 所有已识别的 100 天文章均可阅读；依赖数据库、网络、浏览器或大型数据科学包的代码保持草稿，直到相应 runtime image 和测试已配置。首版发布的题目只使用容器内预装依赖，不提供运行时 pip install，以限制网络和任意依赖风险。
+
+“后端开发专题”已包含 [FastAPI 学习路线](后端开发专题/00.后端开发学习地图.md)：第 09–16 节覆盖路由、Pydantic 2、依赖注入、SQLAlchemy 2、认证授权、异步、接口测试与 Oracle/宝塔部署。这些课程随 `import_curriculum` 导入同一分组；HTTP 示例仍作为草稿保留，不会自动发布为标准库判题练习。运行示例需按课程说明，在服务器的独立练习项目安装对应依赖。
 
 ## 判题接口
 
